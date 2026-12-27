@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PermissionHelpModal from "../dialog/PermissionHelpModal";
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from "../ui";
-import { Mic, Pause, X } from "lucide-react";
+import { Mic, Square, X } from "lucide-react";
 import { Player } from '@lottiefiles/react-lottie-player';
 import recordingAnimation from '../../assets/recording.json'
 // import { DotLottieReact } from '@lottiefiles/dotlottie-react';
@@ -19,8 +19,17 @@ export default function RecorderNew({ onSave, text, setText, isRecording, setIsR
   const timerRef = useRef(null);
   const isCanceledRef = useRef(false);
 
+  useEffect(() => () => {
+    isCanceledRef.current = true;
+    clearInterval(timerRef.current);
+    if (mediaRecorderRef.current?.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+    streamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
+
   async function start() {
-    if (text) {
+    if (text && setText) {
       setText("")
     }
     try {
@@ -73,8 +82,12 @@ export default function RecorderNew({ onSave, text, setText, isRecording, setIsR
         });
       }, 1000);
     } catch (err) {
-      // 🔥 ONLY here show help modal
       console.error("Mic permission error:", err);
+      clearInterval(timerRef.current);
+      streamRef.current?.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+      setRecording(false);
+      setIsRecording(false);
       setShowHelp(true);
     }
   }
@@ -109,68 +122,76 @@ export default function RecorderNew({ onSave, text, setText, isRecording, setIsR
     setTimeLeft(MAX_DURATION);
   }
   return (
-    <>
-      {
-        recording && <div className="flex items-center justify-center mx-auto mt-3">
-          <h1 className="font-bold">{`Time left ( ${timeLeft}s )`}</h1>
-        </div>
-      }
-      {
-        recording && <div>
+    <div className="mt-3 w-full min-w-0">
+      {recording && (
+        <div className="mx-auto w-full max-w-sm rounded-xl border border-red-100 bg-red-50/60 p-3 sm:p-4">
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="size-2 shrink-0 animate-pulse rounded-full bg-red-600" aria-hidden="true" />
+              <span className="truncate text-sm font-semibold text-gray-800">Recording</span>
+            </div>
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1 text-sm font-semibold tabular-nums text-red-700">
+              {timeLeft}s left
+            </span>
+          </div>
           <Player
-            autoplay={recording}
+            autoplay
             loop
             src={recordingAnimation}
-            style={{ height: "88px", width: "100%" }}
+            style={{ height: "76px", width: "100%" }}
           />
+          <div className="mt-1 flex items-center justify-center gap-3">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={stop}
+                  aria-label="Stop recording"
+                  className="size-11 bg-red-600 p-0 text-white hover:bg-red-500"
+                >
+                  <Square className="size-4 fill-current" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Stop Recording</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={cencel}
+                  aria-label="Cancel recording"
+                  className="size-11 bg-white p-0"
+                >
+                  <X className="size-5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Cancel Recording</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
-
-      }
-      <div className={`flex items-center mt-3 ${recording ? 'justify-center' : ''}`}>
+      )}
+      {!recording && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               type="button"
               size="lg"
-
-              onClick={() => (recording ? stop() : start())}
-              className={`text-white transition font-medium  ${recording ? "bg-red-600 hover:bg-red-500 hover:scale-110" : "bg-[#064e47] hover:bg-[#064e47] hover:scale-110"
-                }`}
+              onClick={start}
+              className="bg-[#064e47] text-white transition hover:scale-105 hover:bg-[#064e47]"
             >
-              {recording ? <Pause /> : <Mic />}
+              <Mic />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>
-            {recording ? 'Stop Recording' : 'Start Recording'}
-          </TooltipContent>
+          <TooltipContent>Start Recording</TooltipContent>
         </Tooltip>
-
-        {
-          recording &&
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="ml-5"
-                onClick={cencel}
-              >
-                <X />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Cancel Recording
-            </TooltipContent>
-          </Tooltip>
-
-        }
-
-      </div>
+      )}
       <PermissionHelpModal
         open={showHelp}
         onClose={() => setShowHelp(false)}
       />
-    </>
+    </div>
   );
 }

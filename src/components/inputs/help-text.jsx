@@ -14,9 +14,10 @@ const helpTextVariants = cva("text-[12px] leading-[16px]", {
   },
 });
 
-export const HelpText = ({ error, dataRef, className, children }) => {
+export const HelpText = ({ error, dataRef, className, children, id }) => {
   return (
     <span
+      id={id}
       className={cn(
         helpTextVariants({ variant: error ? "destructive" : "default" }),
         className

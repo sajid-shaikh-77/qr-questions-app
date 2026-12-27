@@ -1,73 +1,53 @@
-# React + TypeScript + Vite
+# Ask Majlis
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Ask Majlis is a responsive React app for anonymous question submission and an authenticated admin question queue. Visitors can submit a written question or record audio; admins can review, select, inspect, and soft-delete questions.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Requirements: Node.js and npm.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Available checks:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm run lint
+npm run build
 ```
+
+## Backend configuration
+
+Set these Vite environment variables before starting or building the frontend:
+
+```env
+VITE_API_URL=https://your-backend.example.com
+VITE_QUESTION_ROOM=room:main
+```
+
+`VITE_API_URL` should be the backend origin. An existing `/api/v1` suffix is also accepted and removed by the shared API client. `VITE_QUESTION_ROOM` must identify an active backend question room; it defaults to `room:main`.
+
+The backend must allow the deployed frontend origin through CORS. Use HTTPS for production.
+
+## Question API
+
+The shared Axios client sends the stored admin access token as a bearer token. Public submissions do not require authentication.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/questions` | Submit text and/or recorded audio |
+| `POST` | `/api/v1/admin/login` | Admin login |
+| `POST` | `/api/v1/admin/change-password` | Change the authenticated admin password |
+| `GET` | `/api/v1/admin/questions` | Fetch pending questions |
+| `GET` | `/api/v1/admin/questions/selected` | Fetch selected questions |
+| `GET` | `/api/v1/admin/questions/:questionId` | Fetch question details |
+| `PATCH` | `/api/v1/admin/questions/:questionId/select` | Move a pending question to selected |
+| `DELETE` | `/api/v1/admin/questions/:questionId` | Soft-delete a question |
+
+Audio recordings are sent as data URLs to the backend (this frontend does not upload directly to Cloudinary). The API accepts text up to 5,000 characters, audio data URLs up to 900,000 characters, and request bodies up to 1 MB. The backend submission rate limit is 10 requests per IP per 15 minutes.
+
+## Installable app
+
+The production build includes a PWA manifest and service worker. Deploy over HTTPS to enable installation. On iOS, use Safari's **Share → Add to Home Screen** option.
