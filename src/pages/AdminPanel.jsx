@@ -49,6 +49,11 @@ export default function AdminPanel() {
     error: "",
     question: null,
   });
+  const [deleteConfirmation, setDeleteConfirmation] = useState({
+    open: false,
+    questionId: null,
+    questionTitle: "",
+  });
   const busyIdsRef = useRef(new Set());
 
   const loadQuestions = useCallback(async (signal) => {
@@ -92,6 +97,17 @@ export default function AdminPanel() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [detail.open]);
+
+  useEffect(() => {
+    if (!deleteConfirmation.open) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setDeleteConfirmation({ open: false, questionId: null, questionTitle: "" });
+      }
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [deleteConfirmation.open]);
 
   const visibleQuestions = activeSection === "selected"
     ? selectedQuestions
@@ -149,6 +165,7 @@ export default function AdminPanel() {
       setActionError(getQuestionApiError(error, "delete"));
     } finally {
       setQuestionBusy(questionId, false);
+      setDeleteConfirmation({ open: false, questionId: null, questionTitle: "" });
     }
   }
 
@@ -322,7 +339,11 @@ export default function AdminPanel() {
                                 <TooltipTrigger asChild>
                                   <Button
                                     type="button"
-                                    onClick={() => deleteQuestion(question.id)}
+                                    onClick={() => setDeleteConfirmation({
+                                      open: true,
+                                      questionId: question.id,
+                                      questionTitle: getQuestionTitle(question),
+                                    })}
                                     disabled={isBusy}
                                     className="border border-red-700 bg-white text-red-700 hover:bg-red-50"
                                     aria-label="Delete question"
@@ -380,6 +401,59 @@ export default function AdminPanel() {
           )}
         </main>
       </div>
+
+      {deleteConfirmation.open && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !busyIdsRef.current.has(deleteConfirmation.questionId)) {
+              setDeleteConfirmation({ open: false, questionId: null, questionTitle: "" });
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-confirmation-title"
+            aria-describedby="delete-confirmation-description"
+            className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <h2 id="delete-confirmation-title" className="text-lg font-semibold text-red-700">
+              Delete question
+            </h2>
+            <p id="delete-confirmation-description" className="mt-2 text-sm text-gray-600">
+              Are you sure you want to delete this question?
+            </p>
+            {deleteConfirmation.questionTitle && (
+              <p className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900">
+                {deleteConfirmation.questionTitle}
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteConfirmation({ open: false, questionId: null, questionTitle: "" })}
+                disabled={busyIdsRef.current.has(deleteConfirmation.questionId)}
+              >
+                No
+              </Button>
+              <Button
+                type="button"
+                onClick={() => deleteQuestion(deleteConfirmation.questionId)}
+                disabled={busyIdsRef.current.has(deleteConfirmation.questionId)}
+                className="bg-red-700 text-white hover:bg-red-800"
+              >
+                {busyIdsRef.current.has(deleteConfirmation.questionId) ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  "Yes"
+                )}
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {detail.open && (
         <div
