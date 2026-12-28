@@ -11,11 +11,11 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['quran.png'],
+      includeAssets: ['ask-majlis.png'],
       manifest: {
-        name: 'QR Questions',
-        short_name: 'Questions',
-        description: 'Submit questions anonymously by text or audio.',
+        name: 'Ask Majlis',
+        short_name: 'Ask Majlis',
+        description: 'Submit questions to Ask Majlis anonymously by text or audio.',
         theme_color: '#064e47',
         background_color: '#e6fffa',
         display: 'standalone',
@@ -24,17 +24,17 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: '/quran-192.png',
+            src: '/ask-majlis-192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/quran-512.png',
+            src: '/ask-majlis-512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: '/quran-512.png',
+            src: '/ask-majlis-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
